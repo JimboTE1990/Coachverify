@@ -183,6 +183,9 @@ export const Pricing: React.FC = () => {
                   </span>
                   <span className="text-lg font-bold text-blue-200">once, for life</span>
                 </div>
+                <p className="text-sm font-semibold text-yellow-400 mb-3">
+                  £{(SUBSCRIPTION_CONSTANTS.LIFETIME_PRICE_GBP * 0.8).toFixed(2)} with code F100 (20% off). Pay once, for life.
+                </p>
                 <p className="text-sm text-blue-300/80 mb-6 leading-relaxed">
                   No renewals, no annual fees. Full access to every feature, including everything we build in future.
                 </p>
@@ -225,6 +228,10 @@ export const Pricing: React.FC = () => {
                   <li className="flex items-start gap-2.5 text-sm text-blue-100">
                     <CheckCircle className="h-4 w-4 text-yellow-400 flex-shrink-0 mt-0.5" />
                     <span>Every future feature, included</span>
+                  </li>
+                  <li className="flex items-start gap-2.5 text-sm text-blue-100">
+                    <CheckCircle className="h-4 w-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <span>Free ticket to Strategy, Not Resolutions, our live workshop on Wed 13 Jan 2027 (worth £19)</span>
                   </li>
                 </ul>
 

@@ -379,11 +379,20 @@ export const CheckoutLifetime: React.FC = () => {
                       One-time payment · No recurring fees · Lifetime access
                     </p>
                   </div>
+                  <p className="text-xs text-slate-500 text-center pt-1">
+                    Your founding membership includes a free ticket to our Strategy, Not Resolutions
+                    workshop on 13 Jan 2027. We'll send your joining link by email around 1-2 weeks before the event.
+                  </p>
                 </div>
               </div>
 
               {/* Discount Code */}
               <div className="mb-6">
+                {!appliedDiscount && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
+                    Have a code? Enter <span className="font-bold">F100</span> for 20% off your founding membership.
+                  </p>
+                )}
                 {appliedDiscount ? (
                   <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-3">
                     <div className="flex items-center text-green-700">
