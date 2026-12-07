@@ -765,6 +765,16 @@ function score(){
   var stage=overall<40?"pup":overall<70?"working":"top";
   return {sub:sub,area:area,overall:overall,stick:low,best:high,stage:stage};
 }
+/* Rebuilds the same shape score() produces, but from already-computed area/
+   sub scores (e.g. fetched from a stored report) instead of fresh answers.
+   Mirrors score()'s low/high/stage derivation exactly, so a stored report
+   renders identically to how it looked the moment it was completed. */
+function deriveR(area,sub,overall){
+  var low=TIE_ORDER.slice().sort(function(x,y){return area[x]-area[y]||TIE_ORDER.indexOf(x)-TIE_ORDER.indexOf(y)})[0];
+  var high=TIE_ORDER.slice().sort(function(x,y){return area[y]-area[x]||TIE_ORDER.indexOf(x)-TIE_ORDER.indexOf(y)})[0];
+  var stage=overall<40?"pup":overall<70?"working":"top";
+  return {sub:sub,area:area,overall:overall,stick:low,best:high,stage:stage};
+}
 function band(v){return v>=70?"#00808A":v>=40?"#9DDED3":"#111111"}
 function areaBy(id){for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===id)return AREAS[i]}
 
@@ -839,10 +849,14 @@ function layoutPages(){var rep=$("cdhc-report");if(!rep)return;var w=Math.min(79
 window.addEventListener("resize",layoutPages);
 
 /* ---------- results ---------- */
-function results(){
-  var R=score(),arch=ARCHETYPES[R.stick],st=STAGES[R.stage];
+/* R/whoOverride let a stored report be re-rendered from a link (?report=<id>)
+   instead of from a just-finished quiz - see the "view a shared report"
+   block near the bottom of this script. */
+function results(R, whoOverride){
+  R=R||score();
+  var arch=ARCHETYPES[R.stick],st=STAGES[R.stage];
   var date=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-  var who=state.name||"You";
+  var who=whoOverride||state.name||"You";
   $("cd-summary").innerHTML='<div class="sum"><div class="hero"><img src="'+IM[arch.img]+'" alt="'+esc(arch.imgAlt)+'"></div><div><div class="kick">'+esc(who)+', your coach archetype is</div><h2>'+esc(arch.name)+'</h2><p class="tag">'+esc(arch.tagline)+'</p>'+
     '<div class="chips"><span class="chip">Business health <b>'+R.overall+'/100</b></span><span class="chip">Stage <b>'+st.name+'</b></span><span class="chip">Sticking point <b>'+areaBy(R.stick).name+'</b></span></div>'+
     '<div class="bars">'+AREAS.map(function(a){var stk=a.id===R.stick;return '<div class="bar'+(stk?' stk':'')+'"><span>'+a.name+'</span><span class="tr"><i style="width:'+Math.max(R.area[a.id],2)+'%;background:'+(stk?'#111':band(R.area[a.id]))+'"></i></span><b>'+R.area[a.id]+'</b></div>'}).join("")+'</div>'+
@@ -899,6 +913,26 @@ $("cd-start").addEventListener("click",function(){
 buildPaws();buildRates();imgs();
 if(C.privacyUrl){$("cd-priv").innerHTML=' <a href="'+esc(C.privacyUrl)+'" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a>.'}
 (function(){var s=load();if(s&&Object.keys(s.answers).length>0)$("cd-start").textContent="Continue where you left off"})();
+
+/* ---------- view a shared report (?report=<id>, from the emailed link) ---------- */
+(function(){
+  var reportId;
+  try{reportId=new URLSearchParams(window.location.search).get("report")}catch(e){return}
+  if(!reportId)return;
+  fetch("https://whhwvuugrzbyvobwfmce.supabase.co/functions/v1/health-check-report",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndoaHd2dXVncnpieXZvYndmbWNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUwNDY5OTAsImV4cCI6MjA4MDYyMjk5MH0.sF8Jp4Uofh11Q8ApKFkTAqv-43rXANgf1okgYkcLkHU"
+    },
+    body:JSON.stringify({id:reportId})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d||d.error||!d.areas||!d.sides)return;
+    var R=deriveR(d.areas,d.sides,d.overall);
+    results(R,d.first_name);
+  }).catch(function(){});
+})();
+
 /* test hook */
 window.CDHC={_state:function(){return state},_score:score,_results:results};
 })();

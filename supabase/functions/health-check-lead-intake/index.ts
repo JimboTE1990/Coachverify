@@ -27,6 +27,43 @@ function getCorsHeaders(req: Request) {
   };
 }
 
+async function sendReportEmail({ to, firstName, reportId }: { to: string; firstName?: string | null; reportId: string }) {
+  const apiKey = Deno.env.get('BREVO_API_KEY');
+  if (!apiKey) {
+    console.warn('[health-check-lead-intake] BREVO_API_KEY not set - skipping email send');
+    return;
+  }
+  const appUrl = Deno.env.get('APP_URL') || 'https://coachdog.co.uk';
+  const reportUrl = `${appUrl}/resources/health-check.html?report=${reportId}`;
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      'accept': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: {
+        name: Deno.env.get('BREVO_SENDER_NAME') || 'CoachDog',
+        email: Deno.env.get('BREVO_SENDER_EMAIL'),
+      },
+      to: [{ email: to }],
+      subject: 'Your Coach Business Health Check report',
+      htmlContent: `
+        <p>Hi ${firstName || 'there'},</p>
+        <p>Thanks for completing the Coach Business Health Check. Your full report - your coach
+        archetype, business health score, and your 90-day plan - is ready to view any time.</p>
+        <p><a href="${reportUrl}">View your full report</a></p>
+        <p>From there you can also download it as a PDF to keep.</p>
+      `,
+    }),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Brevo API error (${response.status}): ${body}`);
+  }
+}
+
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -49,7 +86,7 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    const { error } = await adminClient.from('health_check_leads').insert({
+    const { data: inserted, error } = await adminClient.from('health_check_leads').insert({
       first_name: firstName ?? null,
       email,
       marketing_opt_in: !!marketingOptIn,
@@ -61,11 +98,19 @@ serve(async (req) => {
       sides: sides ?? null,
       completed_at: completedAt ?? null,
       source: source ?? null,
-    });
+    }).select('id').single();
 
     if (error) {
       console.error('[health-check-lead-intake] Error recording lead:', error);
       throw error;
+    }
+
+    try {
+      await sendReportEmail({ to: email, firstName, reportId: inserted.id });
+    } catch (emailError) {
+      // Non-critical - the lead is already recorded and the on-screen report
+      // already showed regardless of whether the email goes out.
+      console.error('[health-check-lead-intake] Failed to send report email:', emailError);
     }
 
     return new Response(
