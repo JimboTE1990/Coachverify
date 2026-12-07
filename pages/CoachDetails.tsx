@@ -15,6 +15,7 @@ import {
   Calendar, Award, FileText, Bookmark
 } from 'lucide-react';
 import { isBookmarked, addBookmark, removeBookmark, getBookmarkedIds } from '../utils/bookmarks';
+import { classifyLink } from '../utils/linkClassification';
 import { ShareButton } from '../components/ShareButton';
 
 export const CoachDetails: React.FC = () => {
@@ -550,46 +551,10 @@ export const CoachDetails: React.FC = () => {
   }) || [];
 
   // Find booking/appointment link for "Schedule a Call" button
-  const bookingLink = coach?.socialLinks?.find(link => {
-    const platform = link.platform?.toLowerCase() || '';
-    const url = link.url?.toLowerCase() || '';
-    return (
-      platform.includes('booking') ||
-      platform.includes('appointment') ||
-      platform.includes('schedule') ||
-      platform.includes('calendly') ||
-      platform.includes('cal.com') ||
-      (platform.includes('google') && platform.includes('calendar')) ||
-      (platform.includes('calendar') && platform.includes('appointment')) ||
-      platform.includes('highlevel') ||
-      platform.includes('gohighlevel') ||
-      url.includes('calendly.com') ||
-      url.includes('cal.com') ||
-      url.includes('calendar.google.com') ||
-      url.includes('calendar.app.google') ||
-      url.includes('leadconnectorhq.com') ||
-      url.includes('msgsndr.com') ||
-      url.includes('gohighlevel.com')
-    );
-  });
+  const bookingLink = coach?.socialLinks?.find(link => classifyLink(link) === 'booking');
 
   // Find enquiry/contact form link
-  const enquiryFormLink = coach?.socialLinks?.find(link => {
-    const platform = link.platform?.toLowerCase() || '';
-    const url = link.url?.toLowerCase() || '';
-    return (
-      platform.includes('form') ||
-      platform.includes('enquiry') ||
-      platform.includes('contact form') ||
-      platform.includes('typeform') ||
-      platform.includes('jotform') ||
-      platform.includes('tally') ||
-      url.includes('forms.gle') ||
-      url.includes('typeform.com') ||
-      url.includes('jotform.com') ||
-      url.includes('tally.so')
-    );
-  });
+  const enquiryFormLink = coach?.socialLinks?.find(link => classifyLink(link) === 'enquiry');
 
   const nextReview = () => {
     if (coach.reviews && currentReviewIndex < coach.reviews.length - 1) {
@@ -806,11 +771,7 @@ export const CoachDetails: React.FC = () => {
                   {(() => {
                     const hasPhoto = !!(coach.photoUrl && !coach.photoUrl.includes('placeholder'));
                     const hasProfile = !!(coach.bio && coach.bio.trim().length > 20 && coach.mainCoachingCategories && coach.mainCoachingCategories.length > 0);
-                    const hasScheduling = !!(coach.socialLinks?.some(l => {
-                      const lbl = (l.platform || '').toLowerCase();
-                      const url = (l.url || '').toLowerCase();
-                      return lbl.includes('booking') || lbl.includes('schedule') || lbl.includes('calendly') || lbl.includes('cal.com') || (lbl.includes('google') && lbl.includes('calendar')) || (lbl.includes('calendar') && lbl.includes('appointment')) || lbl.includes('highlevel') || lbl.includes('gohighlevel') || url.includes('calendar.google.com') || url.includes('calendar.app.google') || url.includes('leadconnectorhq.com') || url.includes('msgsndr.com') || url.includes('gohighlevel.com');
-                    }));
+                    const hasScheduling = !!(coach.socialLinks?.some(l => classifyLink(l) === 'booking'));
                     const hasReviews = totalReviews >= 1;
                     const hasSocial = !!(coach.socialLinks?.some(l => {
                       const lbl = (l.platform || '').toLowerCase();
@@ -875,11 +836,8 @@ export const CoachDetails: React.FC = () => {
               {/* Social icon links - booking/forms handled by buttons below; email/phone shown as icons here */}
               <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
                 {coach.socialLinks?.filter(link => {
-                  const url = link.url?.toLowerCase() || '';
-                  const platform = link.platform?.toLowerCase() || '';
-                  const isBooking = platform.includes('booking') || platform.includes('appointment') || platform.includes('schedule') || platform.includes('calendly') || platform.includes('cal.com') || (platform.includes('google') && platform.includes('calendar')) || (platform.includes('calendar') && platform.includes('appointment')) || platform.includes('highlevel') || platform.includes('gohighlevel') || url.includes('calendly.com') || url.includes('cal.com') || url.includes('calendar.google.com') || url.includes('calendar.app.google') || url.includes('leadconnectorhq.com') || url.includes('msgsndr.com') || url.includes('gohighlevel.com');
-                  const isForm = platform.includes('form') || platform.includes('enquiry') || platform.includes('typeform') || platform.includes('jotform') || platform.includes('tally') || url.includes('forms.gle') || url.includes('typeform.com') || url.includes('jotform.com') || url.includes('tally.so');
-                  return !isBooking && !isForm;
+                  const category = classifyLink(link);
+                  return category !== 'booking' && category !== 'enquiry';
                 }).map((socialLink) => {
                   // Determine click type from platform
                   const getPlatformType = (platform: string): 'linkedin' | 'instagram' | 'facebook' | 'youtube' | 'twitter' | 'website' => {

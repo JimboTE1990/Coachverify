@@ -253,5 +253,6 @@ export const ADDITIONAL_CERTIFICATIONS: AdditionalCertification[] = [
   'Child & Adolescent Specialist',
   'Corporate Coaching Certified',
   'NLP Practitioner',
-  'CBT Trained'
+  'CBT Trained',
+  'ADHD Coaching'
 ];

@@ -231,7 +231,8 @@ export type AdditionalCertification =
   | 'Child & Adolescent Specialist'
   | 'Corporate Coaching Certified'
   | 'NLP Practitioner'
-  | 'CBT Trained';
+  | 'CBT Trained'
+  | 'ADHD Coaching';
 
 export interface SocialLink {
   id?: string;

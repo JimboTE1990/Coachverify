@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { updateCoach, getCoachAnalytics, getCoachById, verifyReview, flagReview, resetReviewVerification, addReviewComment, getReviewComments, flagReviewAsSpam, checkCustomUrlAvailability, verifyEmccCertificate, type EmccCertOcrResult, type CoachAnalytics } from '../services/supabaseService';
 import { verifyEMCCAccreditation, needsEMCCVerification, getVerificationStatusMessage } from '../services/emccVerificationService';
+import { classifyLink } from '../utils/linkClassification';
 import {
   Coach,
   Review,
@@ -49,6 +50,7 @@ import { SearchableLocationSelect } from '../components/forms/SearchableLocation
 import {
   CPD_QUALIFICATIONS, COACHING_LANGUAGES, CAREER_PROFESSIONAL, BUSINESS_ENTREPRENEURSHIP,
   HEALTH_WELLNESS, PERSONAL_LIFE, FINANCIAL, NICHE_DEMOGRAPHIC, METHODOLOGY_MODALITY,
+  ADDITIONAL_CERTIFICATIONS,
 } from '../constants/filterOptions';
 
 const AVAILABLE_SPECIALTIES: Specialty[] = [
@@ -231,18 +233,9 @@ export const CoachDashboard: React.FC = () => {
     setTimeout(() => setToast(null), 4000); // Auto-dismiss after 4 seconds
   };
 
-  // Classify a social link into its UI section for the structured layout
-  const classifyLink = (link: { platform?: string; url?: string; type?: string }): 'booking' | 'enquiry' | 'social' | 'website' | 'email' | 'phone' | 'other' => {
-    const p = (link.platform || '').toLowerCase();
-    const u = (link.url || '').toLowerCase();
-    if (link.type === 'email' || p.includes('email') || u.startsWith('mailto:')) return 'email';
-    if (link.type === 'tel' || p.includes('phone') || p.includes('mobile') || u.startsWith('tel:')) return 'phone';
-    if (p.includes('booking') || p.includes('appointment') || p.includes('schedule') || p.includes('calendly') || p.includes('cal.com') || p.includes('google calendar') || p.includes('microsoft bookings') || p.includes('highlevel') || p.includes('gohighlevel') || u.includes('calendly.com') || u.includes('cal.com') || u.includes('calendar.google.com') || u.includes('calendar.app.google') || u.includes('bookings.microsoft.com') || u.includes('leadconnectorhq.com') || u.includes('msgsndr.com') || u.includes('gohighlevel.com')) return 'booking';
-    if (p.includes('form') || p.includes('enquiry') || p.includes('typeform') || p.includes('jotform') || p.includes('tally') || u.includes('forms.gle') || u.includes('typeform.com') || u.includes('jotform.com') || u.includes('tally.so')) return 'enquiry';
-    if (['linkedin', 'instagram', 'x / twitter', 'twitter', 'facebook', 'tiktok'].some(s => p.includes(s))) return 'social';
-    if (p === 'website' || p.includes('website')) return 'website';
-    return 'other';
-  };
+  // classifyLink is imported from ../utils/linkClassification - shared with
+  // the public profile page so booking/enquiry link detection can't drift
+  // between the two again (see Paperbell fix history).
 
   // Helper function to strip mailto: and tel: prefixes for display
   const stripProtocol = (url: string): string => {
@@ -1835,7 +1828,13 @@ export const CoachDashboard: React.FC = () => {
                         linkInputSection === 'booking' ? (
                           <div className="flex gap-2 items-center bg-cyan-50 border border-cyan-200 rounded-xl p-3">
                             <span className="text-xs font-bold text-cyan-800 whitespace-nowrap">{linkInputPlatform}</span>
-                            <input type="url" autoFocus placeholder="https://calendly.com/yourname"
+                            <input type="url" autoFocus placeholder={
+                              linkInputPlatform === 'Cal.com' ? 'https://cal.com/yourname' :
+                              linkInputPlatform === 'Google Calendar' ? 'https://calendar.app.google/yourlink' :
+                              linkInputPlatform === 'Microsoft Bookings' ? 'https://outlook.office.com/bookwithme/yourname' :
+                              linkInputPlatform === 'Paperbell' ? 'https://app.paperbell.com/booking_pages/yourname' :
+                              'https://calendly.com/yourname'
+                            }
                               className="flex-1 border border-cyan-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-cyan-400 outline-none"
                               value={linkInputUrl} onChange={e => setLinkInputUrl(e.target.value)}
                               onKeyDown={e => e.key === 'Enter' && saveStructuredLink()} />
@@ -1844,7 +1843,7 @@ export const CoachDashboard: React.FC = () => {
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-2">
-                            {['Calendly', 'Cal.com', 'Google Calendar', 'Microsoft Bookings'].map(p => (
+                            {['Calendly', 'Cal.com', 'Google Calendar', 'Microsoft Bookings', 'Paperbell'].map(p => (
                               <button key={p} type="button"
                                 onClick={() => { setLinkInputSection('booking'); setLinkInputPlatform(p); setLinkInputUrl(''); }}
                                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-cyan-300 hover:text-cyan-700 hover:bg-cyan-50 transition-colors">
@@ -2470,7 +2469,7 @@ export const CoachDashboard: React.FC = () => {
                           Additional Coaching Certifications
                         </h3>
                         <MultiSelect
-                          options={['Mental Health First Aid Trained', 'Trauma Informed', 'Diversity & Inclusion Certified', 'Child & Adolescent Specialist', 'Corporate Coaching Certified', 'NLP Practitioner', 'CBT Trained']}
+                          options={ADDITIONAL_CERTIFICATIONS}
                           selected={localProfile?.additionalCertifications || []}
                           onChange={(selected) => updateLocalProfile({additionalCertifications: selected as any})}
                           placeholder="Select additional certifications..."
