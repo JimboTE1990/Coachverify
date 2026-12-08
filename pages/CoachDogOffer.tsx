@@ -185,7 +185,7 @@ export const CoachDogOffer: React.FC = () => {
       </Reveal>
 
       {/* ── What we offer ─────────────────────────────────────────────────── */}
-      <Reveal className="bg-white py-16 lg:py-20">
+      <Reveal className="bg-white pt-16 lg:pt-20 pb-6 lg:pb-8">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-500 mb-3 block">What we offer</span>
@@ -210,12 +210,12 @@ export const CoachDogOffer: React.FC = () => {
       {/* ── What coaches are saying - live, dynamic review carousel ──────── */}
       {/* ProductReviewWidget renders its own heading ("What coaches say about
           CoachDog"), so no extra heading is added here to avoid duplicating it. */}
-      <Reveal className="bg-slate-50 py-16 lg:py-20">
+      <Reveal className="bg-slate-50 pt-6 lg:pt-8 pb-6 lg:pb-8">
         <ProductReviewWidget />
       </Reveal>
 
       {/* ── Pricing ────────────────────────────────────────────────────────── */}
-      <Reveal className="bg-slate-50 py-16 lg:py-20">
+      <Reveal className="bg-slate-50 pt-6 lg:pt-8 pb-16 lg:pb-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-500 mb-3 block">Pricing</span>
