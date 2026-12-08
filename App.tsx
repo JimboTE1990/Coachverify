@@ -16,6 +16,7 @@ import { DeleteAccount } from './pages/DeleteAccount';
 import { Questionnaire } from './pages/Questionnaire';
 import { AdminDashboard } from './pages/Admin';
 import { Pricing } from './pages/Pricing';
+import { CoachDogOffer } from './pages/CoachDogOffer';
 import { CoachInfo } from './pages/CoachInfo';
 import { ClientInfo } from './pages/ClientInfo';
 import { Contact } from './pages/Contact';
@@ -132,6 +133,7 @@ const App: React.FC = () => {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/debug-auth" element={<DebugAuth />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/coachdog-offer" element={<CoachDogOffer />} />
               <Route path="/checkout/monthly" element={<CheckoutMonthly />} />
               <Route path="/checkout/annual" element={<CheckoutAnnual />} />
               <Route path="/checkout/lifetime" element={<CheckoutLifetime />} />

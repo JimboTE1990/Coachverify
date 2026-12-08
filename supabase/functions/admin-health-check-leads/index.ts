@@ -65,7 +65,18 @@ serve(async (req: Request) => {
     });
   }
 
-  return new Response(JSON.stringify({ leads: data ?? [] }), {
+  const leads = data ?? [];
+
+  // Flag which leads already have a CoachDog account, so the admin can tell
+  // genuine new prospects apart from existing coaches who just tried the tool.
+  const { data: coachRows } = await supabase.from('coaches').select('email');
+  const coachEmails = new Set((coachRows ?? []).map((c: { email: string | null }) => (c.email || '').toLowerCase()));
+  const leadsWithStatus = leads.map((lead: { email: string | null }) => ({
+    ...lead,
+    is_existing_coach: coachEmails.has((lead.email || '').toLowerCase()),
+  }));
+
+  return new Response(JSON.stringify({ leads: leadsWithStatus }), {
     status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 });

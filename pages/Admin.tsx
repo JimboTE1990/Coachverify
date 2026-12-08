@@ -38,6 +38,7 @@ export const AdminDashboard: React.FC = () => {
   const [communityLeads, setCommunityLeads] = useState<{ id: string; display_name: string; email: string | null; marketing_opt_in: boolean; created_at: string }[]>([]);
   const [eventRegistrations, setEventRegistrations] = useState<EventRegistrationRow[]>([]);
   const [campaignFilter, setCampaignFilter] = useState<string>('all');
+  const [healthCheckFilter, setHealthCheckFilter] = useState<'all' | 'new' | 'existing'>('all');
   const [healthCheckLeads, setHealthCheckLeads] = useState<HealthCheckLeadRow[]>([]);
   const [prepaymentCredits, setPrepaymentCredits] = useState<PrepaymentCreditRow[]>([]);
   const [contentSubmissions, setContentSubmissions] = useState<ContentSubmission[]>([]);
@@ -1061,10 +1062,16 @@ export const AdminDashboard: React.FC = () => {
 
       {/* ── HEALTH CHECK TAB ── */}
       {activeTab === 'healthCheck' && (() => {
+        const filteredLeads = healthCheckLeads.filter(l => {
+          if (healthCheckFilter === 'new') return !l.is_existing_coach;
+          if (healthCheckFilter === 'existing') return l.is_existing_coach;
+          return true;
+        });
+
         const downloadCsv = () => {
-          const header = 'Name,Email,Archetype,Stage,Score,Opted In,Completed';
-          const body = healthCheckLeads.map(l =>
-            `"${(l.first_name ?? '').replace(/"/g, '""')}","${l.email.replace(/"/g, '""')}","${l.archetype ?? ''}","${l.stage ?? ''}","${l.overall ?? ''}","${l.marketing_opt_in ? 'Yes' : 'No'}","${l.completed_at ? new Date(l.completed_at).toLocaleDateString('en-GB') : ''}"`
+          const header = 'Name,Email,Status,Archetype,Stage,Score,Opted In,Completed';
+          const body = filteredLeads.map(l =>
+            `"${(l.first_name ?? '').replace(/"/g, '""')}","${l.email.replace(/"/g, '""')}","${l.is_existing_coach ? 'Existing coach' : 'New lead'}","${l.archetype ?? ''}","${l.stage ?? ''}","${l.overall ?? ''}","${l.marketing_opt_in ? 'Yes' : 'No'}","${l.completed_at ? new Date(l.completed_at).toLocaleDateString('en-GB') : ''}"`
           ).join('\n');
           const blob = new Blob([header + '\n' + body], { type: 'text/csv' });
           const url = URL.createObjectURL(blob);
@@ -1080,17 +1087,30 @@ export const AdminDashboard: React.FC = () => {
                 <h3 className="font-bold text-slate-900 text-base">Health check leads</h3>
                 <p className="text-sm text-slate-500 mt-0.5">Coaches who completed the Coach Business Health Check</p>
               </div>
-              <button
-                onClick={downloadCsv}
-                disabled={healthCheckLeads.length === 0}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:border-rose-300 hover:text-rose-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Download size={14} /> Export CSV
-              </button>
+              <div className="flex items-center gap-2">
+                <select
+                  value={healthCheckFilter}
+                  onChange={e => setHealthCheckFilter(e.target.value as 'all' | 'new' | 'existing')}
+                  className="text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-300"
+                >
+                  <option value="all">All ({healthCheckLeads.length})</option>
+                  <option value="new">New leads ({healthCheckLeads.filter(l => !l.is_existing_coach).length})</option>
+                  <option value="existing">Existing coaches ({healthCheckLeads.filter(l => l.is_existing_coach).length})</option>
+                </select>
+                <button
+                  onClick={downloadCsv}
+                  disabled={filteredLeads.length === 0}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:border-rose-300 hover:text-rose-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Download size={14} /> Export CSV
+                </button>
+              </div>
             </div>
 
-            {healthCheckLeads.length === 0 ? (
-              <p className="text-slate-400 text-sm py-4">No leads yet - they'll appear here once a coach completes the health check.</p>
+            {filteredLeads.length === 0 ? (
+              <p className="text-slate-400 text-sm py-4">
+                {healthCheckLeads.length === 0 ? 'No leads yet - they\'ll appear here once a coach completes the health check.' : 'No leads match this filter.'}
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -1098,6 +1118,7 @@ export const AdminDashboard: React.FC = () => {
                     <tr className="border-b border-slate-100">
                       <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Name</th>
                       <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Email</th>
+                      <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Status</th>
                       <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Archetype</th>
                       <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Stage</th>
                       <th className="text-left py-2 pr-4 font-semibold text-slate-500 text-xs uppercase tracking-wide">Score</th>
@@ -1106,10 +1127,15 @@ export const AdminDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {healthCheckLeads.map(lead => (
+                    {filteredLeads.map(lead => (
                       <tr key={lead.id} className="border-b border-slate-50 hover:bg-slate-50">
                         <td className="py-2.5 pr-4 font-medium text-slate-800">{lead.first_name ?? ' - '}</td>
                         <td className="py-2.5 pr-4 text-slate-600">{lead.email}</td>
+                        <td className="py-2.5 pr-4">
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${lead.is_existing_coach ? 'text-indigo-700 bg-indigo-50' : 'text-emerald-700 bg-emerald-50'}`}>
+                            {lead.is_existing_coach ? 'Existing coach' : 'New lead'}
+                          </span>
+                        </td>
                         <td className="py-2.5 pr-4">
                           <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">{lead.archetype ?? ' - '}</span>
                         </td>

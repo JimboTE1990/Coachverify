@@ -1878,6 +1878,7 @@ export interface HealthCheckLeadRow {
   archetype: string | null; sticking_point: string | null; stage: string | null;
   overall: number | null; areas: Record<string, number> | null; sides: Record<string, number> | null;
   completed_at: string | null; source: string | null; created_at: string;
+  is_existing_coach: boolean;
 }
 
 /**
