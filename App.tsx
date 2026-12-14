@@ -42,6 +42,7 @@ import { Resources } from './pages/Resources';
 import { StreamsOfLife } from './pages/resources/StreamsOfLife';
 import { PremiumResources } from './pages/PremiumResources';
 import { TKIQuestionnaire } from './pages/resources/TKIQuestionnaire';
+import { PremiumToolViewer } from './pages/resources/PremiumToolViewer';
 import { CoachDogSpark } from './pages/resources/CoachDogSpark';
 import StrategyNotResolutions from './pages/events/StrategyNotResolutions';
 import StrategyNotResolutionsSuccess from './pages/events/StrategyNotResolutionsSuccess';
@@ -153,6 +154,7 @@ const App: React.FC = () => {
               <Route path="/resources/streams-of-life" element={<StreamsOfLife />} />
               <Route path="/resources/premium" element={<PremiumResources />} />
               <Route path="/resources/tki-questionnaire" element={<TKIQuestionnaire />} />
+              <Route path="/resources/premium/:slug" element={<PremiumToolViewer />} />
               <Route path="/resources/spark" element={<CoachDogSpark />} />
               <Route path="/coach-hub" element={<CoachHubPage />} />
               <Route path="/community" element={<CommunityPage />} />

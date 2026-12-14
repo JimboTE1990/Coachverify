@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Sparkles, ChevronRight, ArrowRight, Play } from 'lucide-react';
+import { Lock, Sparkles, ChevronRight, ArrowRight, Play, FileText } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { ResourceTabs } from '../components/resources/ResourceTabs';
+import { PREMIUM_TOOLS } from '../constants/premiumTools';
 
 const isPaidMember = (coach: any) =>
   coach && ['trial', 'active', 'lifetime'].includes(coach.subscriptionStatus || '');
@@ -105,6 +106,40 @@ export const PremiumResources: React.FC = () => {
               </div>
             </Link>
           </div>
+
+          {PREMIUM_TOOLS.some(t => !t.hidden) && (
+            <>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">Coach Business Toolkit</h2>
+              <p className="text-sm text-slate-500 mb-6">A new tool released through December - work through each one at your own pace.</p>
+              <div className="grid sm:grid-cols-2 gap-6">
+                {PREMIUM_TOOLS.filter(t => !t.hidden).map(tool => (
+                  <Link
+                    key={tool.slug}
+                    to={`/resources/premium/${tool.slug}`}
+                    className="group border border-slate-200 rounded-2xl overflow-hidden hover:border-emerald-300 hover:shadow-lg transition-all"
+                  >
+                    <div className="bg-slate-900 px-5 py-6">
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-full uppercase tracking-wide">Premium</span>
+                        <span className="text-xs text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full">Tool {tool.toolNumber}</span>
+                      </div>
+                      <h3 className="text-lg font-bold text-white leading-snug">
+                        {tool.title}
+                      </h3>
+                    </div>
+                    <div className="px-5 py-4 bg-white">
+                      <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+                        {tool.description}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 group-hover:gap-2.5 transition-all">
+                        <FileText className="h-4 w-4" /> Open tool
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
     </div>
