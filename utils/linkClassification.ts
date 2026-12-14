@@ -31,7 +31,10 @@ export const classifyLink = (link: { platform?: string; url?: string; type?: str
     p.includes('form') || p.includes('enquiry') || p.includes('typeform') || p.includes('jotform') || p.includes('tally') ||
     u.includes('forms.gle') || u.includes('typeform.com') || u.includes('jotform.com') || u.includes('tally.so')
   ) return 'enquiry';
-  if (['linkedin', 'instagram', 'x / twitter', 'twitter', 'facebook', 'tiktok'].some(s => p.includes(s))) return 'social';
+  if (
+    ['linkedin', 'instagram', 'x / twitter', 'twitter', 'facebook', 'tiktok', 'youtube'].some(s => p.includes(s)) ||
+    u.includes('youtube.com') || u.includes('youtu.be')
+  ) return 'social';
   if (p === 'website' || p.includes('website')) return 'website';
   return 'other';
 };

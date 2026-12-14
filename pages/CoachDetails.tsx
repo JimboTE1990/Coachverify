@@ -852,7 +852,7 @@ export const CoachDetails: React.FC = () => {
 
                   const lp = socialLink.platform?.toLowerCase() || '';
                   const lu = socialLink.url?.toLowerCase() || '';
-                  const isEmailLink = lu.startsWith('mailto:') || lu.includes('@') || lp.includes('email') || lp.includes('mail');
+                  const isEmailLink = lu.startsWith('mailto:') || (!lu.startsWith('http') && lu.includes('@')) || lp.includes('email') || lp.includes('mail');
                   const isPhoneLink = lu.startsWith('tel:') || lu.startsWith('+') || lp.includes('phone') || lp.includes('tel') || lp.includes('mobile');
                   const isWhatsApp = lp.includes('whatsapp');
                   const linkHref = isWhatsApp

@@ -1965,6 +1965,7 @@ export const CoachDashboard: React.FC = () => {
                               linkInputPlatform === 'X / Twitter' ? 'https://x.com/yourhandle' :
                               linkInputPlatform === 'Facebook' ? 'https://facebook.com/yourpage' :
                               linkInputPlatform === 'TikTok' ? 'https://tiktok.com/@yourhandle' :
+                              linkInputPlatform === 'YouTube' ? 'https://youtube.com/@yourchannel' :
                               'https://'
                             }
                             className="flex-1 border border-blue-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
@@ -1975,7 +1976,7 @@ export const CoachDashboard: React.FC = () => {
                         </div>
                       ) : (
                         <div className="flex flex-wrap gap-2">
-                          {['LinkedIn', 'Instagram', 'X / Twitter', 'Facebook', 'TikTok'].map(p => (
+                          {['LinkedIn', 'Instagram', 'X / Twitter', 'Facebook', 'TikTok', 'YouTube'].map(p => (
                             <button key={p} type="button"
                               onClick={() => { setLinkInputSection('social'); setLinkInputPlatform(p); setLinkInputUrl(''); }}
                               className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50 transition-colors">
