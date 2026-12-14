@@ -21,11 +21,11 @@ export const classifyLink = (link: { platform?: string; url?: string; type?: str
     p.includes('booking') || p.includes('appointment') || p.includes('schedule') ||
     p.includes('calendly') || p.includes('cal.com') || p.includes('google calendar') ||
     p.includes('microsoft bookings') || p.includes('highlevel') || p.includes('gohighlevel') ||
-    p.includes('paperbell') ||
+    p.includes('paperbell') || p.includes('acuity') ||
     u.includes('calendly.com') || u.includes('cal.com') || u.includes('calendar.google.com') ||
     u.includes('calendar.app.google') || u.includes('bookings.microsoft.com') ||
     u.includes('leadconnectorhq.com') || u.includes('msgsndr.com') || u.includes('gohighlevel.com') ||
-    u.includes('paperbell.com')
+    u.includes('paperbell.com') || u.includes('acuityscheduling.com')
   ) return 'booking';
   if (
     p.includes('form') || p.includes('enquiry') || p.includes('typeform') || p.includes('jotform') || p.includes('tally') ||

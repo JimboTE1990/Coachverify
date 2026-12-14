@@ -90,7 +90,7 @@ const COACHING_EXPERTISE_BY_CATEGORY: Record<CoachingExpertiseCategory, Coaching
 export const CoachDashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { coach: currentCoach, logout, loading: authLoading, refreshCoach } = useAuth();
+  const { coach: currentCoach, logout, loading: authLoading, isAuthenticated, refreshCoach } = useAuth();
   const { viewMode, setViewMode, isMobile, isTablet } = useDeviceDetection();
   const hasRedirected = useRef(false);
 
@@ -264,26 +264,21 @@ export const CoachDashboard: React.FC = () => {
     }
   }, [showEiaInfoPopup]);
 
-  // Redirect to login if not authenticated
+  // Redirect to login only when there's genuinely no logged-in user.
+  // An authenticated user whose coach profile failed to load (RLS hiccup,
+  // slow query, missing row) must NOT be bounced to /coach-login - CoachLogin
+  // redirects straight back here on seeing isAuthenticated=true, which used
+  // to create an infinite CoachLogin <-> CoachDashboard redirect loop.
   useEffect(() => {
-    console.log('[CoachDashboard] Auth state:', { authLoading, hasCoach: !!currentCoach, hasRedirected: hasRedirected.current });
+    console.log('[CoachDashboard] Auth state:', { authLoading, isAuthenticated, hasCoach: !!currentCoach, hasRedirected: hasRedirected.current });
 
-    // CRITICAL FIX: Only redirect if authLoading is false AND we've waited at least 3 seconds
-    // This prevents redirect loops when profile fetch is slow or fails
-    if (!authLoading && !currentCoach && !hasRedirected.current) {
-      // Add a delay to give profile fetch time to complete
-      const timeoutId = setTimeout(() => {
-        if (!currentCoach) {
-          console.log('[CoachDashboard] Not authenticated after delay, redirecting to login');
-          hasRedirected.current = true;
-          navigate('/coach-login', { state: { from: location } });
-        }
-      }, 2000); // Wait 2 seconds before redirecting
-
-      return () => clearTimeout(timeoutId);
+    if (!authLoading && !isAuthenticated && !hasRedirected.current) {
+      console.log('[CoachDashboard] Not authenticated, redirecting to login');
+      hasRedirected.current = true;
+      navigate('/coach-login', { state: { from: location } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, currentCoach]);
+  }, [authLoading, isAuthenticated]);
 
   // Check for pending checkout after login
   useEffect(() => {
@@ -941,8 +936,36 @@ export const CoachDashboard: React.FC = () => {
   }
 
   // Not authenticated - redirect handled by useEffect
-  if (!currentCoach) {
+  if (!isAuthenticated) {
     return null;
+  }
+
+  // Authenticated but the coach profile failed to load (RLS hiccup, slow
+  // query, missing row) - offer a retry instead of silently redirecting
+  // back to login, which previously caused an infinite redirect loop.
+  if (!currentCoach) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-sm text-center">
+          <p className="text-slate-700 font-medium mb-1">We couldn't load your coach profile.</p>
+          <p className="text-slate-500 text-sm mb-6">This can happen on a slow connection or if your account setup hasn't finished syncing.</p>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              onClick={() => refreshCoach()}
+              className="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700"
+            >
+              Try again
+            </button>
+            <button
+              onClick={() => logout()}
+              className="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-100"
+            >
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // ---------------- EXPIRED - Allow limited access to Account settings ----------------
@@ -1833,6 +1856,7 @@ export const CoachDashboard: React.FC = () => {
                               linkInputPlatform === 'Google Calendar' ? 'https://calendar.app.google/yourlink' :
                               linkInputPlatform === 'Microsoft Bookings' ? 'https://outlook.office.com/bookwithme/yourname' :
                               linkInputPlatform === 'Paperbell' ? 'https://app.paperbell.com/booking_pages/yourname' :
+                              linkInputPlatform === 'Acuity' ? 'https://yourname.as.me/schedule' :
                               'https://calendly.com/yourname'
                             }
                               className="flex-1 border border-cyan-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-cyan-400 outline-none"
@@ -1843,7 +1867,7 @@ export const CoachDashboard: React.FC = () => {
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-2">
-                            {['Calendly', 'Cal.com', 'Google Calendar', 'Microsoft Bookings', 'Paperbell'].map(p => (
+                            {['Calendly', 'Cal.com', 'Google Calendar', 'Microsoft Bookings', 'Paperbell', 'Acuity'].map(p => (
                               <button key={p} type="button"
                                 onClick={() => { setLinkInputSection('booking'); setLinkInputPlatform(p); setLinkInputUrl(''); }}
                                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-cyan-300 hover:text-cyan-700 hover:bg-cyan-50 transition-colors">

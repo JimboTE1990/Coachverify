@@ -151,6 +151,105 @@ export const NORTHERN_IRELAND_CITIES = [
   'Omagh',
 ] as const;
 
+export const GERMANY_CITIES = [
+  'Berlin',
+  'Bonn',
+  'Bremen',
+  'Cologne',
+  'Dortmund',
+  'Dresden',
+  'Düsseldorf',
+  'Essen',
+  'Frankfurt',
+  'Hamburg',
+  'Hanover',
+  'Leipzig',
+  'Munich',
+  'Nuremberg',
+  'Stuttgart',
+] as const;
+
+export const FRANCE_CITIES = [
+  'Bordeaux',
+  'Lille',
+  'Lyon',
+  'Marseille',
+  'Montpellier',
+  'Nantes',
+  'Nice',
+  'Paris',
+  'Rennes',
+  'Strasbourg',
+  'Toulouse',
+] as const;
+
+export const ITALY_CITIES = [
+  'Bologna',
+  'Catania',
+  'Florence',
+  'Genoa',
+  'Milan',
+  'Naples',
+  'Palermo',
+  'Rome',
+  'Turin',
+  'Venice',
+  'Verona',
+] as const;
+
+export const SPAIN_CITIES = [
+  'Barcelona',
+  'Bilbao',
+  'Las Palmas',
+  'Madrid',
+  'Málaga',
+  'Murcia',
+  'Palma',
+  'Seville',
+  'Valencia',
+  'Zaragoza',
+] as const;
+
+export const USA_CITIES = [
+  'Atlanta',
+  'Austin',
+  'Boston',
+  'Chicago',
+  'Columbus',
+  'Dallas',
+  'Denver',
+  'Houston',
+  'Indianapolis',
+  'Jacksonville',
+  'Las Vegas',
+  'Los Angeles',
+  'Miami',
+  'Nashville',
+  'New York',
+  'Philadelphia',
+  'Phoenix',
+  'Portland',
+  'San Antonio',
+  'San Diego',
+  'San Francisco',
+  'San Jose',
+  'Seattle',
+  'Washington DC',
+] as const;
+
+export const AUSTRALIA_CITIES = [
+  'Adelaide',
+  'Brisbane',
+  'Canberra',
+  'Gold Coast',
+  'Hobart',
+  'Melbourne',
+  'Newcastle',
+  'Perth',
+  'Sydney',
+  'Wollongong',
+] as const;
+
 export const PALESTINE_CITIES = [
   'Bethlehem',
   'Gaza City',
@@ -168,18 +267,32 @@ export const UK_CITIES = [
   ...SCOTLAND_CITIES,
   ...WALES_CITIES,
   ...NORTHERN_IRELAND_CITIES,
+  ...GERMANY_CITIES,
+  ...FRANCE_CITIES,
+  ...ITALY_CITIES,
+  ...SPAIN_CITIES,
+  ...USA_CITIES,
+  ...AUSTRALIA_CITIES,
   ...PALESTINE_CITIES,
   'Other',
 ] as const;
 
 export type UKCity = typeof UK_CITIES[number];
 
-// Grouped structure for searchable dropdowns
+// Grouped structure for searchable dropdowns - despite the "UK_" name (kept
+// for backward compatibility, see UK_CITIES above), this now covers every
+// country the location picker supports, not just the UK.
 export const UK_CITIES_GROUPED = [
   { label: 'England', cities: ENGLAND_CITIES },
   { label: 'Scotland', cities: SCOTLAND_CITIES },
   { label: 'Wales', cities: WALES_CITIES },
   { label: 'Northern Ireland', cities: NORTHERN_IRELAND_CITIES },
+  { label: 'Germany', cities: GERMANY_CITIES },
+  { label: 'France', cities: FRANCE_CITIES },
+  { label: 'Italy', cities: ITALY_CITIES },
+  { label: 'Spain', cities: SPAIN_CITIES },
+  { label: 'USA', cities: USA_CITIES },
+  { label: 'Australia', cities: AUSTRALIA_CITIES },
   { label: 'Palestine', cities: PALESTINE_CITIES },
 ] as const;
 
