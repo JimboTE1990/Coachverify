@@ -28,7 +28,7 @@ export const PREMIUM_TOOLS: PremiumTool[] = [
     title: 'Business Comparison Exercise',
     description: 'Study a business you admire, sort what to take and what to leave, and walk away with one thing to start and one to stop.',
     filename: 'business-comparison-exercise.html',
-    hidden: true,
+    hidden: false,
   },
   {
     slug: 'coach-business-plan',
