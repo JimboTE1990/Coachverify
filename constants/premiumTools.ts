@@ -36,7 +36,7 @@ export const PREMIUM_TOOLS: PremiumTool[] = [
     title: 'Coach Business Plan',
     description: 'Seven parts from your foundation to your finances, with the sums done for you - a finished business plan to download.',
     filename: 'coach-business-plan.html',
-    hidden: true,
+    hidden: false,
   },
   {
     slug: 'coach-business-model',
