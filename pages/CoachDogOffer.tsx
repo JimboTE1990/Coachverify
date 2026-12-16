@@ -207,6 +207,22 @@ export const CoachDogOffer: React.FC = () => {
         </div>
       </Reveal>
 
+      {/* ── Video ──────────────────────────────────────────────────────────── */}
+      <Reveal className="bg-white pt-6 lg:pt-8 pb-16 lg:pb-20">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6">
+          <div className="rounded-2xl overflow-hidden shadow-lg aspect-video">
+            <iframe
+              className="w-full h-full"
+              src="https://www.youtube.com/embed/Si_dtFi8d6A"
+              title="CoachDog"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </Reveal>
+
       {/* ── What coaches are saying - live, dynamic review carousel ──────── */}
       {/* ProductReviewWidget renders its own heading ("What coaches say about
           CoachDog"), so no extra heading is added here to avoid duplicating it. */}
