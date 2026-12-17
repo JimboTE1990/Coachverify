@@ -1,0 +1,20 @@
+# Mirrors .gitignore - the CLI's direct-upload deploy doesn't exclude
+# gitignored files the way a GitHub-triggered build does, so large local
+# files (videos, build output, the git history itself) need listing here
+# too or `vercel --prod` tries to upload them and hits the 100MB cap.
+.git
+node_modules
+dist
+dist-ssr
+*.local
+.vscode
+.idea
+.DS_Store
+.vercel
+.env
+.env*.local
+
+# Large video files - hosted on Supabase Storage / CDN for production
+public/spark/
+*.mp4
+*.mov
