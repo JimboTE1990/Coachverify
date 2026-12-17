@@ -44,7 +44,7 @@ export const PREMIUM_TOOLS: PremiumTool[] = [
     title: 'Coach Business Model',
     description: 'The money, worked through: what to charge, what it costs, and whether the maths adds up to the life you want.',
     filename: 'coach-business-model.html',
-    hidden: true,
+    hidden: false,
   },
   {
     slug: 'coaching-position-statement',
