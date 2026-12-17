@@ -1605,12 +1605,16 @@ export interface EmccCertOcrResult {
   };
   matchDetails: { nameMatch: boolean; eiaMatch: boolean; levelMatch: boolean };
   reason: string;
+  // True when the certificate has no EIA number to cross-check (e.g. newer
+  // SmartCertificate.com-verified templates) but otherwise looks genuine -
+  // held for manual admin review rather than auto-verified or rejected.
+  pendingManualReview?: boolean;
 }
 
 export const verifyEmccCertificate = async (
   coachId: string,
   fullName: string,
-  eiaNumber: string,
+  eiaNumber: string | undefined,
   accreditationLevel: string | undefined,
   imageBase64: string,
   imageMediaType = 'image/jpeg'
@@ -1627,6 +1631,7 @@ export const verifyEmccCertificate = async (
       extractedData: { eiaNumber: null, fullName: null, accreditationLevel: null, expiryDate: null },
       matchDetails: { nameMatch: false, eiaMatch: false, levelMatch: false },
       reason: 'Certificate verification is currently unavailable - please try again or contact support',
+      pendingManualReview: false,
     };
   }
 

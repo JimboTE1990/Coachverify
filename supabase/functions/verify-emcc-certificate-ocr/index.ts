@@ -1,15 +1,21 @@
 // verify-emcc-certificate
-// DEV/PREVIEW ONLY - not enabled in production UI yet.
+// Live in CoachSignup.tsx onboarding; also available as a dev-only preview
+// in CoachDashboard.tsx.
 //
 // Accepts a base64-encoded EMCC certificate image and calls the Claude Vision
 // API to extract the EIA number, coach name, and accreditation level.
 // Compares the extracted data against the user-provided details and returns
 // a structured verification result.
 //
+// eiaNumber is optional - some newer EMCC certificate templates (verified via
+// a SmartCertificate.com QR code) don't print an EIA/ESIA number at all. When
+// omitted, EIA matching is skipped and a strong name + accreditation level
+// match is flagged pendingManualReview instead of auto-verified or rejected.
+//
 // Bot protection (4 layers):
 //   1. IP rate limit - max 10 calls per IP per hour (ocr_rate_limits table)
 //   2. Payload size cap - imageBase64 must decode to ≤ 5 MB
-//   3. EIA format check - must match /^(EIA|ESIA)\d+$/i before calling Claude
+//   3. EIA format check - must match /^(EIA|ESIA)\d+$/i when one is provided
 //   4. Cache short-circuit - same EIA verified in last 24 h skips Claude entirely
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
@@ -41,7 +47,12 @@ const CACHE_REUSE_HOURS    = 24;
 interface CertificateVerificationRequest {
   coachId: string;
   fullName: string;
-  eiaNumber: string;
+  // Optional - some newer EMCC certificate templates (verified via a
+  // SmartCertificate.com QR code rather than a printed code) don't carry
+  // a visible EIA/ESIA number at all. When omitted, we skip EIA matching
+  // and fall back to a manual-review flag if the other certificate
+  // elements (name, accreditation level) line up.
+  eiaNumber?: string;
   accreditationLevel?: string;
   imageBase64: string;
   imageMediaType?: string;
@@ -64,6 +75,10 @@ interface VerificationResult {
     levelMatch: boolean;
   };
   reason: string;
+  // True when no EIA number was available to cross-check but the name and
+  // accreditation level on the certificate look genuine - held for a human
+  // admin to confirm rather than auto-verified or auto-rejected.
+  pendingManualReview?: boolean;
 }
 
 function normaliseName(name: string): string {
@@ -141,9 +156,9 @@ serve(async (req) => {
       imageMediaType = 'image/jpeg',
     }: CertificateVerificationRequest = await req.json();
 
-    if (!coachId || !fullName || !eiaNumber || !imageBase64) {
+    if (!coachId || !fullName || !imageBase64) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: coachId, fullName, eiaNumber, imageBase64' }),
+        JSON.stringify({ error: 'Missing required fields: coachId, fullName, imageBase64' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -158,9 +173,11 @@ serve(async (req) => {
       );
     }
 
-    // ── Layer 3: EIA number format validation ──────────────────────────────────
-    const normalisedEia = eiaNumber.toUpperCase().trim();
-    if (!EIA_PATTERN.test(normalisedEia)) {
+    // ── Layer 3: EIA number format validation (only when one was provided) ─────
+    const trimmedEia = (eiaNumber ?? '').toUpperCase().trim();
+    const hasEiaNumber = trimmedEia.length > 0;
+    const normalisedEia = hasEiaNumber ? trimmedEia : null;
+    if (hasEiaNumber && !EIA_PATTERN.test(normalisedEia!)) {
       console.warn('[EMCC OCR] Invalid EIA format:', normalisedEia);
       return new Response(
         JSON.stringify({
@@ -176,16 +193,16 @@ serve(async (req) => {
 
     console.log('[EMCC OCR] Starting certificate verification for:', { coachId, fullName, eiaNumber: normalisedEia });
 
-    // ── Layer 4: Cache short-circuit ───────────────────────────────────────────
+    // ── Layer 4: Cache short-circuit (only possible when we have a number) ─────
     const cacheWindow = new Date(Date.now() - CACHE_REUSE_HOURS * 60 * 60 * 1000).toISOString();
-    const { data: cached } = await supabase
+    const { data: cached } = normalisedEia ? await supabase
       .from('verified_credentials')
       .select('*')
       .eq('accreditation_body', 'EMCC')
       .eq('credential_number', normalisedEia)
       .eq('is_active', true)
       .gte('last_checked', cacheWindow)
-      .maybeSingle();
+      .maybeSingle() : { data: null };
 
     if (cached) {
       const overlap = nameOverlap(fullName, cached.full_name);
@@ -210,7 +227,7 @@ serve(async (req) => {
     }
 
     // ── Call Claude Vision API ─────────────────────────────────────────────────
-    const prompt = `This is an EMCC (European Mentoring and Coaching Council) accreditation certificate. It may be an EIA (Individual Accreditation) or ESIA (Senior Individual Accreditation) certificate. The layout is as follows:\n- TOP SECTION: The accredited person's full name appears below the text "This Certificate is awarded to"\n- MIDDLE SECTION: The accreditation level (e.g. "Practitioner", "Senior Practitioner")\n- RIGHT BORDER: The accreditation reference number is printed VERTICALLY (rotated 90 degrees clockwise) along the right-hand edge of the certificate. It starts with "EIA" or "ESIA" followed by digits (e.g. EIA20230480, EIA20251840, ESIA20230123). Look carefully at the right edge of the image for this rotated text - it is the most important field to extract.\n\nExtract the following fields:\n1. Accreditation number - starts with "EIA" or "ESIA" followed by digits, printed vertically on the right border. Return it exactly as it appears including the prefix.\n2. Full name of the accredited individual - below "This Certificate is awarded to" near the top\n3. Accreditation level - one of: Foundation, Practitioner, Senior Practitioner, Master Practitioner\n4. Expiry or valid-until date (if present)\n\nReturn ONLY valid JSON in this exact format (no markdown, no explanation):\n{\n  "eiaNumber": "EIA... or ESIA...",\n  "fullName": "...",\n  "accreditationLevel": "...",\n  "expiryDate": "..."\n}\n\nIf a field cannot be found, use null for that field.`;
+    const prompt = `This is an EMCC (European Mentoring and Coaching Council) accreditation certificate. It may be an EIA (Individual Accreditation) or ESIA (Senior Individual Accreditation) certificate. The layout is usually as follows:\n- TOP SECTION: The accredited person's full name appears below the text "This Certificate is awarded to"\n- MIDDLE SECTION: The accreditation level (e.g. "Practitioner", "Senior Practitioner")\n- RIGHT BORDER (older template): The accreditation reference number is printed VERTICALLY (rotated 90 degrees clockwise) along the right-hand edge of the certificate. It starts with "EIA" or "ESIA" followed by digits (e.g. EIA20230480, EIA20251840, ESIA20230123). Look carefully at the right edge of the image for this rotated text.\n\nNOTE: Some newer EMCC certificates do NOT print an EIA/ESIA number anywhere on the certificate at all - instead they carry a QR code and a "Check this document" link (verified via SmartCertificate.com). This is a legitimate, different certificate design, not an error. If you cannot find an EIA/ESIA number anywhere on the certificate after a careful look, return null for it rather than guessing or inventing one.\n\nExtract the following fields:\n1. Accreditation number - starts with "EIA" or "ESIA" followed by digits. Return it exactly as it appears including the prefix, or null if genuinely not present on this certificate.\n2. Full name of the accredited individual - below "This Certificate is awarded to" near the top\n3. Accreditation level - one of: Foundation, Practitioner, Senior Practitioner, Master Practitioner\n4. Expiry or valid-until date (if present)\n\nReturn ONLY valid JSON in this exact format (no markdown, no explanation):\n{\n  "eiaNumber": "EIA... or ESIA... or null",\n  "fullName": "...",\n  "accreditationLevel": "...",\n  "expiryDate": "..."\n}\n\nIf a field cannot be found, use null for that field.`;
 
     const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -276,7 +293,7 @@ serve(async (req) => {
     // Score the match
     let confidence = 0;
 
-    const eiaMatch = !!(extracted.eiaNumber &&
+    const eiaMatch = !!(hasEiaNumber && extracted.eiaNumber &&
       extracted.eiaNumber.toUpperCase().trim() === normalisedEia);
     if (eiaMatch) confidence += 50;
 
@@ -292,7 +309,15 @@ serve(async (req) => {
 
     const verified = confidence >= 70;
 
-    console.log('[EMCC OCR] Confidence:', confidence, '| Verified:', verified, '| EIA match:', eiaMatch, '| Name overlap:', nameOverlapScore);
+    // No EIA number was available to cross-check (newer SmartCertificate-style
+    // templates don't print one). If the certificate otherwise looks genuine -
+    // name and a recognised accreditation level both present - hold it for a
+    // human admin to confirm via the certificate's own verification link,
+    // rather than auto-verifying (no hard identifier to trust) or rejecting
+    // outright (the coach did nothing wrong).
+    const pendingManualReview = !hasEiaNumber && !verified && nameMatch && levelMatch;
+
+    console.log('[EMCC OCR] Confidence:', confidence, '| Verified:', verified, '| Pending manual review:', pendingManualReview, '| EIA match:', eiaMatch, '| Name overlap:', nameOverlapScore);
 
     // Cache if verified
     if (verified && extracted.eiaNumber) {
@@ -314,13 +339,16 @@ serve(async (req) => {
       confidence,
       extractedData: extracted,
       matchDetails: { nameMatch, eiaMatch, levelMatch },
+      pendingManualReview,
       reason: verified
         ? 'Certificate verified successfully'
-        : eiaMatch && !nameMatch
-          ? 'Name on certificate does not match your account name - please ensure the name on your certificate matches exactly and try again'
-          : !eiaMatch
-            ? 'EIA number on certificate does not match your entry - please check your EIA number and try again'
-            : 'Certificate could not be verified - please upload a clear image of your EMCC certificate',
+        : pendingManualReview
+          ? "No EIA number appears on this certificate (some newer EMCC templates use a QR code instead) - your name and accreditation level matched, so it's been submitted for manual review"
+          : hasEiaNumber && eiaMatch && !nameMatch
+            ? 'Name on certificate does not match your account name - please ensure the name on your certificate matches exactly and try again'
+            : hasEiaNumber && !eiaMatch
+              ? 'EIA number on certificate does not match your entry - please check your EIA number and try again'
+              : 'Certificate could not be verified - please upload a clear image of your EMCC certificate',
     };
 
     return new Response(JSON.stringify(result), {

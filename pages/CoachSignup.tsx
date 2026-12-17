@@ -30,6 +30,7 @@ export const CoachSignup: React.FC = () => {
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrResult, setOcrResult] = useState<EmccCertOcrResult | null>(null);
   const [certFileName, setCertFileName] = useState('');
+  const [noEiaNumber, setNoEiaNumber] = useState(false); // EMCC cert has no printed EIA number (SmartCertificate-style)
   const [icfOcrLoading, setIcfOcrLoading] = useState(false);
   const [icfOcrResult, setIcfOcrResult] = useState<IcfCertOcrResult | null>(null);
   const [icfCertFileName, setIcfCertFileName] = useState('');
@@ -232,7 +233,7 @@ export const CoachSignup: React.FC = () => {
       const result = await verifyEmccCertificate(
         tempCoachId,
         fullName,
-        formData.regNumber,
+        noEiaNumber ? undefined : formData.regNumber,
         formData.accreditationLevel || undefined,
         imageBase64,
         mediaType
@@ -246,6 +247,12 @@ export const CoachSignup: React.FC = () => {
         setSignupError('');
         // Capture level extracted from certificate OCR
         setVerifiedLevel(result.extractedData?.accreditationLevel || null);
+      } else if (result.pendingManualReview) {
+        // No EIA number on the certificate, but name + level matched -
+        // allow signup to continue, held for manual admin review.
+        setVerified(true);
+        setPendingManualReview(true);
+        setSignupError('');
       }
     } catch (err) {
       console.error('[handleCertificateUpload] Error:', err);
@@ -378,10 +385,10 @@ export const CoachSignup: React.FC = () => {
               accreditation_level: verifiedLevel || formData.accreditationLevel || null,
               registration_number: formData.regNumber,
               // Store verification result so createCoachProfile can apply it on profile creation
-              emcc_verified: verified && formData.body === 'EMCC',
-              icf_verified: verified && formData.body === 'ICF',
-              ac_verified: verified && formData.body === 'AC',
-              verification_status: verified ? 'verified' : 'pending',
+              emcc_verified: verified && !pendingManualReview && formData.body === 'EMCC',
+              icf_verified: verified && !pendingManualReview && formData.body === 'ICF',
+              ac_verified: verified && !pendingManualReview && formData.body === 'AC',
+              verification_status: pendingManualReview ? 'manual_review' : verified ? 'verified' : 'pending',
               hear_about_us: formData.hearAboutUs || null,
             },
           },
@@ -964,7 +971,8 @@ export const CoachSignup: React.FC = () => {
                       type={formData.body === 'ICF' || formData.body === 'AC' ? 'url' : 'text'}
                       value={formData.regNumber}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                      disabled={formData.body === 'EMCC' && noEiaNumber}
+                      className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none disabled:bg-slate-100 disabled:text-slate-400"
                       placeholder={
                         formData.body === 'EMCC' ? 'Enter your EIA number (e.g., EIA20230480)' :
                         formData.body === 'ICF' ? 'Paste your ICF directory search URL here' :
@@ -972,6 +980,20 @@ export const CoachSignup: React.FC = () => {
                         'e.g. 12345-AB'
                       }
                     />
+                    {formData.body === 'EMCC' && (
+                      <label className="mt-2 flex items-start gap-2 text-sm text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={noEiaNumber}
+                          onChange={e => {
+                            setNoEiaNumber(e.target.checked);
+                            if (e.target.checked) setFormData(prev => ({ ...prev, regNumber: '' }));
+                          }}
+                          className="mt-0.5"
+                        />
+                        <span>My certificate doesn't show an EIA number (some newer EMCC certificates use a QR code instead)</span>
+                      </label>
+                    )}
                  </div>
 
                  {/* ICF: Location Field */}
@@ -1090,7 +1112,9 @@ export const CoachSignup: React.FC = () => {
                     <p className="text-xs text-violet-700">
                       Upload a photo or screenshot of your EMCC certificate to verify automatically. Supported formats: JPG, PNG.
                       If you have a PDF, take a screenshot of the full certificate first.
-                      Your EIA number above must be filled in first.
+                      {noEiaNumber
+                        ? " Since your certificate has no EIA number, we'll review it manually after upload."
+                        : ' Your EIA number above must be filled in first.'}
                     </p>
 
                     <label className={`flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border-2 border-dashed cursor-pointer transition-all ${
@@ -1105,7 +1129,7 @@ export const CoachSignup: React.FC = () => {
                         type="file"
                         accept="image/jpeg,image/png,image/webp,application/pdf"
                         className="hidden"
-                        disabled={ocrLoading || !formData.regNumber}
+                        disabled={ocrLoading || (!formData.regNumber && !noEiaNumber)}
                         onChange={e => {
                           const file = e.target.files?.[0];
                           if (file) handleCertificateUpload(file);
