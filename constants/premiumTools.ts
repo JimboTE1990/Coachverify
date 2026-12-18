@@ -52,6 +52,6 @@ export const PREMIUM_TOOLS: PremiumTool[] = [
     title: 'Coaching Position Statement',
     description: "Six questions to find why clients should choose you, your statement drafted for you, and an eight-point test to check it's working.",
     filename: 'coaching-position-statement.html',
-    hidden: true,
+    hidden: false,
   },
 ];
